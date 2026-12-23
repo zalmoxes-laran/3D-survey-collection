@@ -4,5 +4,5 @@
   "patch": 0,
   "dev_build": 128,
   "rc_build": 1,
-  "mode": "dev"
+  "mode": "stable"
 }
