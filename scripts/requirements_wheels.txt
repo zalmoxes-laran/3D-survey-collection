@@ -18,10 +18,10 @@ typing_extensions>=4.6
 # Python dependency is certifi.
 pyproj>=3.6,<4.0
 certifi>=2024.0
-# NOTE: pyproj ships NO macOS-Intel (x86_64) wheel for cp313, so the
-# macosx-x64 + Blender 5.1 build can't bundle it; pyproj is lazy-imported and
-# degrades gracefully there. cp311 (Blender 4.4-5.0) does have an x86_64 wheel
-# at the macosx_11_0 tag (release.yml / build.py use that tag).
+# NOTE: pyproj's cp313 macOS wheels are tagged macosx_14_0_arm64 and
+# macosx_13_0_x86_64 (3.7.2/3.8.0); release.yml adds those tags for pyproj
+# only, so the 5.1+ macOS packages carry it (macOS 14+ on Apple silicon,
+# 13+ on Intel; older macOS degrade gracefully, pyproj is lazy-imported).
 
 # --- the .3tz writer (cesium_exporter/archive_3tz.py) ----------------------
 # dtcstamp owns the canonical .3tz profile and its writer (write_canonical_3tz):

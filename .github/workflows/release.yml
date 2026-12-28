@@ -62,19 +62,27 @@ jobs:
         run: |
           CP_TAG="${{ steps.pytag.outputs.cp_tag }}"
           mkdir -p wheels/$CP_TAG
+          EXTRA_PLATFORM=""
           case "${{ matrix.platform }}" in
             windows-x64)  PIP_PLATFORM="win_amd64" ;;
-            macosx-arm64) PIP_PLATFORM="macosx_11_0_arm64" ;;
-            macosx-x64)   PIP_PLATFORM="macosx_11_0_x86_64" ;;   # pyproj needs macOS >= 11 on Intel
+            # pyproj's cp313 macOS wheels exist only at newer tags (arm64 14.0,
+            # x86_64 13.0): without them the 5.1+ packages shipped no pyproj
+            # (tester chat, 28 Dec 2026). Only pyproj takes the extra tag.
+            macosx-arm64) PIP_PLATFORM="macosx_11_0_arm64"; EXTRA_PLATFORM="macosx_14_0_arm64" ;;
+            macosx-x64)   PIP_PLATFORM="macosx_11_0_x86_64"; EXTRA_PLATFORM="macosx_13_0_x86_64" ;;   # pyproj needs macOS >= 11 on Intel
             linux-x64)    PIP_PLATFORM="manylinux2014_x86_64" ;;
           esac
           echo "Downloading wheels for $PIP_PLATFORM (Python ${{ matrix.python-version }})..."
           while IFS= read -r package || [ -n "$package" ]; do
             [[ -z "$package" || "$package" =~ ^[[:space:]]*# ]] && continue
             echo "Downloading $package for $PIP_PLATFORM ($CP_TAG)..."
+            PLATFORMS=(--platform="$PIP_PLATFORM")
+            if [[ "$package" =~ ^pyproj && -n "$EXTRA_PLATFORM" ]]; then
+              PLATFORMS+=(--platform="$EXTRA_PLATFORM")
+            fi
             pip download "$package" \
               --only-binary=:all: \
-              --platform="$PIP_PLATFORM" \
+              "${PLATFORMS[@]}" \
               --python-version=${{ matrix.python-version }} \
               --implementation=cp \
               --abi=$CP_TAG \
@@ -83,6 +91,7 @@ jobs:
           done < scripts/requirements_wheels.txt
           echo "Downloaded wheels:"
           ls -la wheels/$CP_TAG/
+          ls wheels/$CP_TAG/pyproj-*.whl
 
       - name: Check the embedded geophysics core
         # importer/_vendor/geofisica_core is em-profiles' core at the locked
